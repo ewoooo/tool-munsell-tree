@@ -1,14 +1,16 @@
 import { create } from "zustand";
-import { generateChips } from "@/lib/munsell-data";
+import { generateChips, type ViewMode } from "@/lib/munsell-data";
 import type { ColorChip, Selection } from "@/types/munsell";
 
 interface MunsellStore {
   chips: ColorChip[];
+  viewMode: ViewMode;
   selections: Selection[];
   activeChipId: string | null;
   hoveredChipId: string | null;
   focusMode: boolean;
 
+  setViewMode: (mode: ViewMode) => void;
   selectChip: (chipId: string) => void;
   deselectChip: (chipId: string) => void;
   toggleVisibility: (chipId: string) => void;
@@ -21,11 +23,22 @@ interface MunsellStore {
 }
 
 export const useMunsellStore = create<MunsellStore>((set, get) => ({
-  chips: generateChips(),
+  chips: generateChips("munsell"),
+  viewMode: "munsell" as ViewMode,
   selections: [],
   activeChipId: null,
   hoveredChipId: null,
   focusMode: false,
+
+  setViewMode: (mode) => {
+    set({
+      viewMode: mode,
+      chips: generateChips(mode),
+      selections: [],
+      activeChipId: null,
+      focusMode: false,
+    });
+  },
 
   selectChip: (chipId) => {
     const { selections } = get();

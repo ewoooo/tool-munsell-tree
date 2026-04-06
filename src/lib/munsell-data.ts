@@ -18,8 +18,11 @@ function munsellHueToNumber(step: number, hueName: string): number {
   return index * 10 + step;
 }
 
-export function generateChips(): ColorChip[] {
+export type ViewMode = "munsell" | "hsb";
+
+export function generateChips(mode: ViewMode = "munsell"): ColorChip[] {
   const chips: ColorChip[] = [];
+  const clamp = (v: number) => Math.round(Math.min(255, Math.max(0, v)));
 
   for (const hueName of HUE_NAMES) {
     for (const step of HUE_STEPS) {
@@ -29,13 +32,16 @@ export function generateChips(): ColorChip[] {
 
           let rgb: [number, number, number];
           try {
-            // Use clamp=false to detect out-of-gamut colors
             const result = munsellToRgb255(munsellStr, false);
             const [r, g, b] = result;
-            if (r < 0 || r > 255 || g < 0 || g > 255 || b < 0 || b > 255) {
-              continue;
+            if (mode === "munsell") {
+              if (r < 0 || r > 255 || g < 0 || g > 255 || b < 0 || b > 255) {
+                continue;
+              }
+              rgb = [Math.round(r), Math.round(g), Math.round(b)];
+            } else {
+              rgb = [clamp(r), clamp(g), clamp(b)];
             }
-            rgb = [Math.round(r), Math.round(g), Math.round(b)];
           } catch {
             continue;
           }
