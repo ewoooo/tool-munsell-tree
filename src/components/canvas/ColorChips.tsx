@@ -7,6 +7,7 @@ import { useMunsellStore } from "@/stores/use-munsell-store";
 const CHIP_RADIUS = 0.3;
 const OUTLINE_RADIUS = CHIP_RADIUS + 0.12;
 const DIM_OPACITY = 0.12;
+const CLICK_THRESHOLD = 3; // pixels — ignore clicks if pointer moved more than this
 const LERP_SPEED = 0.18;
 const tempObject = new THREE.Object3D();
 const tempColor = new THREE.Color();
@@ -126,8 +127,19 @@ export default function ColorChips() {
     }
   });
 
+  const pointerDown = useRef<{ x: number; y: number } | null>(null);
+
+  const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
+    pointerDown.current = { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY };
+  };
+
   const handleClick = (e: ThreeEvent<MouseEvent>, indices: number[]) => {
     e.stopPropagation();
+    if (pointerDown.current) {
+      const dx = e.nativeEvent.clientX - pointerDown.current.x;
+      const dy = e.nativeEvent.clientY - pointerDown.current.y;
+      if (Math.sqrt(dx * dx + dy * dy) > CLICK_THRESHOLD) return;
+    }
     if (e.instanceId !== undefined && e.instanceId < indices.length) {
       selectChip(chips[indices[e.instanceId]].id);
     }
@@ -177,6 +189,7 @@ export default function ColorChips() {
       <instancedMesh
         ref={activeMeshRef}
         args={[undefined, undefined, chips.length]}
+        onPointerDown={handlePointerDown}
         onPointerOver={(e) => handlePointerOver(e, activeIndices)}
         onPointerOut={handlePointerOut}
         onClick={(e) => handleClick(e, activeIndices)}
@@ -189,6 +202,7 @@ export default function ColorChips() {
       <instancedMesh
         ref={dimMeshRef}
         args={[undefined, undefined, chips.length]}
+        onPointerDown={handlePointerDown}
         onPointerOver={(e) => handlePointerOver(e, dimIndices)}
         onPointerOut={handlePointerOut}
         onClick={(e) => handleClick(e, dimIndices)}
