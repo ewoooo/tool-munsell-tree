@@ -1,10 +1,15 @@
+import { useMemo } from "react";
 import { Line } from "@react-three/drei";
 import { useMunsellStore } from "@/stores/use-munsell-store";
 
 export default function EdgeConnections() {
   const chips = useMunsellStore((s) => s.chips);
-  const getVisibleSelections = useMunsellStore((s) => s.getVisibleSelections);
-  const visibleSelections = getVisibleSelections();
+  const selections = useMunsellStore((s) => s.selections);
+
+  const visibleSelections = useMemo(
+    () => selections.filter((s) => s.visible),
+    [selections]
+  );
 
   if (visibleSelections.length < 2) return null;
 
