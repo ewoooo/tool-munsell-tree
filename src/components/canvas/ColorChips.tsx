@@ -1,6 +1,7 @@
 import { useRef, useMemo } from "react";
 import { useFrame, ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
+import { Billboard } from "@react-three/drei";
 import { useMunsellStore } from "@/stores/use-munsell-store";
 
 const CHIP_RADIUS = 0.3;
@@ -158,16 +159,17 @@ export default function ColorChips() {
     <>
       {/* Outline rings for selected/hovered chips */}
       {outlineChips.map((item, i) => (
-        <mesh key={i} position={item.position}>
-          <ringGeometry args={[OUTLINE_RADIUS - 0.04, OUTLINE_RADIUS, 32]} />
-          <meshBasicMaterial
-            color="#ffffff"
-            side={THREE.DoubleSide}
-            transparent
-            opacity={0.9}
-            depthTest={false}
-          />
-        </mesh>
+        <Billboard key={i} position={item.position}>
+          <mesh>
+            <ringGeometry args={[OUTLINE_RADIUS - 0.04, OUTLINE_RADIUS, 32]} />
+            <meshBasicMaterial
+              color="#ffffff"
+              transparent
+              opacity={0.9}
+              depthTest={false}
+            />
+          </mesh>
+        </Billboard>
       ))}
 
       {/* Active hue chips — fully opaque */}
