@@ -5,6 +5,7 @@ import { useMunsellStore } from "@/stores/use-munsell-store";
 
 const CHIP_RADIUS = 0.3;
 const HOVER_SCALE = 1.8;
+const DIM_FACTOR = 0.08;
 const tempObject = new THREE.Object3D();
 const tempColor = new THREE.Color();
 
@@ -21,29 +22,43 @@ export default function ColorChips() {
     [selections]
   );
 
-  // Track whether colors have been applied
-  const colorsApplied = useRef(false);
+  // Active hue slices — chips on these hues stay bright, others dim
+  const activeHues = useMemo(() => {
+    const visibleChipIds = new Set(
+      selections.filter((s) => s.visible).map((s) => s.chipId)
+    );
+    const hues = new Set<number>();
+    for (const chip of chips) {
+      if (visibleChipIds.has(chip.id)) {
+        hues.add(chip.hue);
+      }
+    }
+    return hues;
+  }, [chips, selections]);
+
+  const hasSlice = activeHues.size > 0;
 
   useFrame(() => {
     const mesh = meshRef.current;
     if (!mesh) return;
 
-    // Set per-instance colors once
-    if (!colorsApplied.current) {
-      for (let i = 0; i < chips.length; i++) {
-        const [r, g, b] = chips[i].rgb;
-        tempColor.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
-        mesh.setColorAt(i, tempColor);
-      }
-      if (mesh.instanceColor) {
-        mesh.instanceColor.needsUpdate = true;
-      }
-      colorsApplied.current = true;
-    }
-
     for (let i = 0; i < chips.length; i++) {
       const chip = chips[i];
+      const [r, g, b] = chip.rgb;
       const [x, y, z] = chip.position;
+
+      // Color: dim chips not on active hue slices
+      const onSlice = !hasSlice || activeHues.has(chip.hue);
+      const factor = onSlice ? 1 : DIM_FACTOR;
+      tempColor.setRGB(
+        (r / 255) * factor,
+        (g / 255) * factor,
+        (b / 255) * factor,
+        THREE.SRGBColorSpace
+      );
+      mesh.setColorAt(i, tempColor);
+
+      // Transform
       tempObject.position.set(x, y, z);
       const isHovered = hoveredChipId === chip.id;
       const isSelected = selectedIds.has(chip.id);
@@ -51,6 +66,10 @@ export default function ColorChips() {
       tempObject.scale.setScalar(scale);
       tempObject.updateMatrix();
       mesh.setMatrixAt(i, tempObject.matrix);
+    }
+
+    if (mesh.instanceColor) {
+      mesh.instanceColor.needsUpdate = true;
     }
     mesh.instanceMatrix.needsUpdate = true;
   });
