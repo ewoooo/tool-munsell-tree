@@ -6,7 +6,7 @@ import { useMunsellStore } from "@/stores/use-munsell-store";
 const CHIP_RADIUS = 0.3;
 const HOVER_SCALE = 1.8;
 const DIM_OPACITY = 0.12;
-const LERP_SPEED = 0.08;
+const LERP_SPEED = 0.18;
 const tempObject = new THREE.Object3D();
 const tempColor = new THREE.Color();
 
