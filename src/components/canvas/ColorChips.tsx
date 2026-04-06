@@ -21,26 +21,24 @@ export default function ColorChips() {
     [selections]
   );
 
-  // Set instance colors once on mount / when chips change
-  const colorArray = useMemo(() => {
-    const arr = new Float32Array(chips.length * 3);
-    for (let i = 0; i < chips.length; i++) {
-      const [r, g, b] = chips[i].rgb;
-      tempColor.setRGB(r / 255, g / 255, b / 255);
-      tempColor.toArray(arr, i * 3);
-    }
-    return arr;
-  }, [chips]);
+  // Track whether colors have been applied
+  const colorsApplied = useRef(false);
 
-  // Apply colors imperatively after mesh is ready
   useFrame(() => {
     const mesh = meshRef.current;
     if (!mesh) return;
 
-    // Set per-instance colors on first run (or whenever colorArray changes)
-    if (!mesh.instanceColor) {
-      const colorBuf = new THREE.InstancedBufferAttribute(colorArray, 3);
-      mesh.instanceColor = colorBuf;
+    // Set per-instance colors once
+    if (!colorsApplied.current) {
+      for (let i = 0; i < chips.length; i++) {
+        const [r, g, b] = chips[i].rgb;
+        tempColor.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
+        mesh.setColorAt(i, tempColor);
+      }
+      if (mesh.instanceColor) {
+        mesh.instanceColor.needsUpdate = true;
+      }
+      colorsApplied.current = true;
     }
 
     for (let i = 0; i < chips.length; i++) {
@@ -84,7 +82,7 @@ export default function ColorChips() {
       onClick={handleClick}
     >
       <sphereGeometry args={[CHIP_RADIUS, 8, 8]} />
-      <meshStandardMaterial vertexColors toneMapped={false} />
+      <meshLambertMaterial toneMapped={false} />
     </instancedMesh>
   );
 }
