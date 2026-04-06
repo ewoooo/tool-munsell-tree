@@ -29,9 +29,13 @@ export function generateChips(): ColorChip[] {
 
           let rgb: [number, number, number];
           try {
+            // Use clamp=false to detect out-of-gamut colors
             const result = munsellToRgb255(munsellStr, false);
-            const clamp = (v: number) => Math.round(Math.min(255, Math.max(0, v)));
-            rgb = [clamp(result[0]), clamp(result[1]), clamp(result[2])];
+            const [r, g, b] = result;
+            if (r < 0 || r > 255 || g < 0 || g > 255 || b < 0 || b > 255) {
+              continue;
+            }
+            rgb = [Math.round(r), Math.round(g), Math.round(b)];
           } catch {
             continue;
           }
