@@ -25,6 +25,22 @@ const clamp = (v: number) => Math.round(Math.min(255, Math.max(0, v)));
 export function generateChips(): ColorChip[] {
   const chips: ColorChip[] = [];
 
+  // Neutral axis (N1–N9, chroma=0)
+  for (const value of VALUES) {
+    const gray = Math.round((value / 10) * 255);
+    const rgb: [number, number, number] = [gray, gray, gray];
+    chips.push({
+      id: `N-${value}-0`,
+      hue: 0,
+      value,
+      chroma: 0,
+      rgb,
+      hsb: rgbToHsb(gray, gray, gray),
+      position: [0, value, 0],
+      inGamut: true,
+    });
+  }
+
   for (const hueName of HUE_NAMES) {
     for (const step of HUE_STEPS) {
       for (const value of VALUES) {
