@@ -81,12 +81,17 @@ export default function SelectionList() {
                 style={{ backgroundColor: `rgb(${r}, ${g}, ${b})` }}
               />
               <div className="flex-1 font-mono text-xs tabular-nums">
-                <span className="text-neutral-500">H</span>{" "}
-                <span className="font-semibold">{chip.hsb.h}°</span>
-                <span className="ml-1.5 text-neutral-500">S</span>{" "}
-                <span className="font-semibold">{chip.hsb.s}%</span>
-                <span className="ml-1.5 text-neutral-500">B</span>{" "}
-                <span className="font-semibold">{chip.hsb.b}%</span>
+                <div>
+                  <span className="text-neutral-500">H</span>{" "}
+                  <span className="font-semibold">{chip.hsb.h}°</span>
+                  <span className="ml-1.5 text-neutral-500">S</span>{" "}
+                  <span className="font-semibold">{chip.hsb.s}%</span>
+                  <span className="ml-1.5 text-neutral-500">B</span>{" "}
+                  <span className="font-semibold">{chip.hsb.b}%</span>
+                </div>
+                <div className="mt-0.5 text-neutral-500 text-[10px]">
+                  #{r.toString(16).padStart(2, "0")}{g.toString(16).padStart(2, "0")}{b.toString(16).padStart(2, "0")}
+                </div>
               </div>
               <button
                 className="flex-shrink-0 cursor-pointer"
