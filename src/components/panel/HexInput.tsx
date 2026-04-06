@@ -44,12 +44,7 @@ export default function HexInput() {
                     }}
                 />
             </div>
-            <button
-                onClick={handleSubmit}
-                className="rounded-lg bg-[#161616] h-9 px-4 text-[11px] text-neutral-500 hover:text-white cursor-pointer transition-colors"
-            >
-                Add
-            </button>
+            <AddButton handler={handleSubmit}>Add</AddButton>
         </section>
     );
 }

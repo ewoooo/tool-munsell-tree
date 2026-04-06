@@ -1,5 +1,6 @@
+import { Eye, EyeOff, X } from "lucide-react";
 import type { ColorChip } from "@/types/munsell";
-import { EyeOpenIcon, EyeClosedIcon } from "./icons";
+import IconButton from "./IconButton";
 
 interface Props {
     chip: ColorChip;
@@ -52,24 +53,20 @@ export default function SelectionItem({
                     {b.toString(16).padStart(2, "0")}
                 </div>
             </div>
-            <button
-                className="flex-shrink-0 cursor-pointer"
-                onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleVisibility();
-                }}
+            <IconButton
+                onClick={(e) => { e.stopPropagation(); onToggleVisibility(); }}
+                muted={!visible}
+                label="Toggle visibility"
             >
-                {visible ? <EyeOpenIcon /> : <EyeClosedIcon />}
-            </button>
-            <button
-                className="flex-shrink-0 cursor-pointer text-neutral-600 hover:text-neutral-400"
-                onClick={(e) => {
-                    e.stopPropagation();
-                    onRemove();
-                }}
+                {visible ? <Eye size={14} /> : <EyeOff size={14} />}
+            </IconButton>
+            <IconButton
+                onClick={(e) => { e.stopPropagation(); onRemove(); }}
+                muted
+                label="Remove"
             >
-                ×
-            </button>
+                <X size={14} />
+            </IconButton>
         </div>
     );
 }

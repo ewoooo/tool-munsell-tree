@@ -1,7 +1,8 @@
 import { useMemo } from "react";
+import { Crosshair } from "lucide-react";
 import { useMunsellStore } from "@/stores/use-munsell-store";
 import { useCameraStore } from "@/stores/use-camera-store";
-import { FocusIcon } from "./icons";
+import IconButton from "./IconButton";
 import SelectionItem from "./SelectionItem";
 
 export default function SelectionList() {
@@ -35,19 +36,15 @@ export default function SelectionList() {
                 <span className="text-[9px] uppercase tracking-widest text-neutral-500">
                     Selections
                 </span>
-                <button
-                    className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] cursor-pointer transition-colors"
-                    style={{
-                        background: focusMode
-                            ? "rgba(255,255,255,0.1)"
-                            : "transparent",
-                        color: focusMode ? "#fff" : "#666",
-                    }}
+                <IconButton
                     onClick={toggleFocusMode}
+                    active={focusMode}
+                    label="Focus mode"
+                    className="gap-1.5 px-2 py-1 text-[10px]"
                 >
-                    <FocusIcon />
-                    Focus
-                </button>
+                    <Crosshair size={12} />
+                    <span>Focus</span>
+                </IconButton>
             </div>
             <div className="flex flex-1 flex-col gap-2 overflow-y-auto">
                 {selections.map((sel) => {
