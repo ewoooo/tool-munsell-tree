@@ -42,7 +42,7 @@ export default function EdgeConnections() {
           key={edge.key}
           points={[edge.start, edge.end]}
           color="#ffffff"
-          lineWidth={1}
+          lineWidth={2}
           opacity={0.3}
           transparent
           dashed
