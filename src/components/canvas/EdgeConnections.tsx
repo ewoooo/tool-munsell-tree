@@ -33,6 +33,8 @@ function AnimatedEdge({
       dashed
       dashSize={0.5}
       gapSize={0.3}
+      depthTest={false}
+      renderOrder={1}
     />
   );
 }
