@@ -23,7 +23,7 @@ interface MunsellStore {
 }
 
 export const useMunsellStore = create<MunsellStore>((set, get) => ({
-  chips: generateChips("munsell"),
+  chips: generateChips(),
   viewMode: "munsell" as ViewMode,
   selections: [],
   activeChipId: null,
@@ -31,10 +31,7 @@ export const useMunsellStore = create<MunsellStore>((set, get) => ({
   focusMode: false,
 
   setViewMode: (mode) => {
-    set({
-      viewMode: mode,
-      chips: generateChips(mode),
-    });
+    set({ viewMode: mode });
   },
 
   selectChip: (chipId) => {

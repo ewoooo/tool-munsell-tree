@@ -45,19 +45,26 @@ export default function ColorChips() {
   }, [chips, selections]);
 
   const hasSlice = focusMode && activeHues.size > 0;
+  const isMunsell = viewMode === "munsell";
 
+  // Chip is "active" if it should be fully visible
   const { activeIndices, dimIndices } = useMemo(() => {
     const active: number[] = [];
     const dim: number[] = [];
     for (let i = 0; i < chips.length; i++) {
-      if (!hasSlice || activeHues.has(chips[i].hue)) {
-        active.push(i);
-      } else {
+      const chip = chips[i];
+      const outOfGamut = isMunsell && !chip.inGamut;
+      const offSlice = hasSlice && !activeHues.has(chip.hue);
+      if (outOfGamut || offSlice) {
         dim.push(i);
+      } else {
+        active.push(i);
       }
     }
     return { activeIndices: active, dimIndices: dim };
-  }, [chips, hasSlice, activeHues]);
+  }, [chips, isMunsell, hasSlice, activeHues]);
+
+  const hasDim = dimIndices.length > 0;
 
   useFrame(() => {
     const activeMesh = activeMeshRef.current;
@@ -65,7 +72,7 @@ export default function ColorChips() {
     const dimMat = dimMatRef.current;
 
     // Animate opacity transition
-    const targetOpacity = hasSlice ? DIM_OPACITY : 1;
+    const targetOpacity = hasDim ? DIM_OPACITY : 1;
     currentOpacity.current += (targetOpacity - currentOpacity.current) * LERP_SPEED;
 
     // Snap when close enough
@@ -188,7 +195,6 @@ export default function ColorChips() {
 
       {/* Active hue chips — fully opaque */}
       <instancedMesh
-        key={`active-${viewMode}`}
         ref={activeMeshRef}
         args={[undefined, undefined, chips.length]}
         onPointerDown={handlePointerDown}
@@ -202,7 +208,6 @@ export default function ColorChips() {
 
       {/* All chips duplicated — opacity animates between 1.0 and DIM_OPACITY */}
       <instancedMesh
-        key={`dim-${viewMode}`}
         ref={dimMeshRef}
         args={[undefined, undefined, chips.length]}
         onPointerDown={handlePointerDown}

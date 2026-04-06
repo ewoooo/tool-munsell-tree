@@ -6,6 +6,7 @@ export interface ColorChip {
   rgb: [number, number, number];
   hsb: { h: number; s: number; b: number };
   position: [number, number, number];
+  inGamut: boolean;
 }
 
 export interface Selection {

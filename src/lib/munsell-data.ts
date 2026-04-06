@@ -20,9 +20,10 @@ function munsellHueToNumber(step: number, hueName: string): number {
 
 export type ViewMode = "munsell" | "hsb";
 
-export function generateChips(mode: ViewMode = "munsell"): ColorChip[] {
+const clamp = (v: number) => Math.round(Math.min(255, Math.max(0, v)));
+
+export function generateChips(): ColorChip[] {
   const chips: ColorChip[] = [];
-  const clamp = (v: number) => Math.round(Math.min(255, Math.max(0, v)));
 
   for (const hueName of HUE_NAMES) {
     for (const step of HUE_STEPS) {
@@ -30,38 +31,33 @@ export function generateChips(mode: ViewMode = "munsell"): ColorChip[] {
         for (const chroma of CHROMAS) {
           const munsellStr = `${step}${hueName} ${value}/${chroma}`;
 
-          let rgb: [number, number, number];
           try {
             const result = munsellToRgb255(munsellStr, false);
             const [r, g, b] = result;
-            if (mode === "munsell") {
-              if (r < 0 || r > 255 || g < 0 || g > 255 || b < 0 || b > 255) {
-                continue;
-              }
-              rgb = [Math.round(r), Math.round(g), Math.round(b)];
-            } else {
-              rgb = [clamp(r), clamp(g), clamp(b)];
-            }
+            const inGamut =
+              r >= 0 && r <= 255 && g >= 0 && g <= 255 && b >= 0 && b <= 255;
+            const rgb: [number, number, number] = [
+              clamp(r),
+              clamp(g),
+              clamp(b),
+            ];
+
+            const hueNumber = munsellHueToNumber(step, hueName);
+            const angle = (hueNumber / 100) * 2 * Math.PI;
+
+            chips.push({
+              id: `${step}${hueName}-${value}-${chroma}`,
+              hue: hueNumber,
+              value,
+              chroma,
+              rgb,
+              hsb: rgbToHsb(rgb[0], rgb[1], rgb[2]),
+              position: [chroma * Math.cos(angle), value, chroma * Math.sin(angle)],
+              inGamut,
+            });
           } catch {
             continue;
           }
-
-          const hueNumber = munsellHueToNumber(step, hueName);
-          const angle = (hueNumber / 100) * 2 * Math.PI;
-
-          const x = chroma * Math.cos(angle);
-          const z = chroma * Math.sin(angle);
-          const y = value;
-
-          chips.push({
-            id: `${step}${hueName}-${value}-${chroma}`,
-            hue: hueNumber,
-            value,
-            chroma,
-            rgb,
-            hsb: rgbToHsb(rgb[0], rgb[1], rgb[2]),
-            position: [x, y, z],
-          });
         }
       }
     }
