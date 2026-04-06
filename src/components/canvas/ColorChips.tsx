@@ -6,7 +6,7 @@ import { useMunsellStore } from "@/stores/use-munsell-store";
 const CHIP_RADIUS = 0.3;
 const HOVER_SCALE = 1.8;
 const DIM_OPACITY = 0.12;
-const TRANSITION_MS = 150;
+const LERP_SPEED = 0.08;
 const tempObject = new THREE.Object3D();
 const tempColor = new THREE.Color();
 
@@ -14,9 +14,7 @@ export default function ColorChips() {
   const activeMeshRef = useRef<THREE.InstancedMesh>(null);
   const dimMeshRef = useRef<THREE.InstancedMesh>(null);
   const dimMatRef = useRef<THREE.MeshLambertMaterial>(null);
-  const transitionStart = useRef<number | null>(null);
-  const fromOpacity = useRef(1);
-  const prevHasSlice = useRef(false);
+  const currentOpacity = useRef(1);
 
   const chips = useMunsellStore((s) => s.chips);
   const selections = useMunsellStore((s) => s.selections);
@@ -62,28 +60,19 @@ export default function ColorChips() {
     const dimMesh = dimMeshRef.current;
     const dimMat = dimMatRef.current;
 
-    // Kick off transition when hasSlice changes
-    if (hasSlice !== prevHasSlice.current) {
-      fromOpacity.current = dimMat ? dimMat.opacity : (hasSlice ? 1 : DIM_OPACITY);
-      transitionStart.current = performance.now();
-      prevHasSlice.current = hasSlice;
-    }
-
-    // Animate opacity with ease-out over 150ms
+    // Animate opacity transition
     const targetOpacity = hasSlice ? DIM_OPACITY : 1;
-    let opacity = targetOpacity;
+    currentOpacity.current += (targetOpacity - currentOpacity.current) * LERP_SPEED;
 
-    if (transitionStart.current !== null) {
-      const elapsed = performance.now() - transitionStart.current;
-      const t = Math.min(elapsed / TRANSITION_MS, 1);
-      opacity = fromOpacity.current + (targetOpacity - fromOpacity.current) * t;
-      if (t >= 1) transitionStart.current = null;
+    // Snap when close enough
+    if (Math.abs(currentOpacity.current - targetOpacity) < 0.005) {
+      currentOpacity.current = targetOpacity;
     }
 
     if (dimMat) {
-      dimMat.opacity = opacity;
-      dimMat.transparent = opacity < 0.99;
-      dimMat.depthWrite = opacity > 0.99;
+      dimMat.opacity = currentOpacity.current;
+      dimMat.transparent = currentOpacity.current < 0.99;
+      dimMat.depthWrite = currentOpacity.current > 0.99;
     }
 
     // Active chips
