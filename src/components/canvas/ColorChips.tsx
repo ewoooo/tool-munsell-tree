@@ -19,6 +19,7 @@ export default function ColorChips() {
   const currentOpacity = useRef(1);
 
   const chips = useMunsellStore((s) => s.chips);
+  const viewMode = useMunsellStore((s) => s.viewMode);
   const selections = useMunsellStore((s) => s.selections);
   const hoveredChipId = useMunsellStore((s) => s.hoveredChipId);
   const focusMode = useMunsellStore((s) => s.focusMode);
@@ -187,6 +188,7 @@ export default function ColorChips() {
 
       {/* Active hue chips — fully opaque */}
       <instancedMesh
+        key={`active-${viewMode}`}
         ref={activeMeshRef}
         args={[undefined, undefined, chips.length]}
         onPointerDown={handlePointerDown}
@@ -200,6 +202,7 @@ export default function ColorChips() {
 
       {/* All chips duplicated — opacity animates between 1.0 and DIM_OPACITY */}
       <instancedMesh
+        key={`dim-${viewMode}`}
         ref={dimMeshRef}
         args={[undefined, undefined, chips.length]}
         onPointerDown={handlePointerDown}
