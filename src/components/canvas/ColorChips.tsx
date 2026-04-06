@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { useMunsellStore } from "@/stores/use-munsell-store";
 
 const CHIP_RADIUS = 0.3;
-const HOVER_SCALE = 1.8;
+const OUTLINE_RADIUS = CHIP_RADIUS + 0.12;
 const DIM_OPACITY = 0.12;
 const LERP_SPEED = 0.18;
 const tempObject = new THREE.Object3D();
@@ -86,10 +86,7 @@ export default function ColorChips() {
         activeMesh.setColorAt(j, tempColor);
 
         tempObject.position.set(x, y, z);
-        const isHovered = hoveredChipId === chip.id;
-        const isSelected = selectedIds.has(chip.id);
-        const scale = isHovered || isSelected ? HOVER_SCALE : 1;
-        tempObject.scale.setScalar(scale);
+        tempObject.scale.setScalar(1);
         tempObject.updateMatrix();
         activeMesh.setMatrixAt(j, tempObject.matrix);
       }
@@ -145,8 +142,34 @@ export default function ColorChips() {
     setHoveredChip(null);
   };
 
+  // Chips that need an outline ring (selected + hovered)
+  const outlineChips = useMemo(() => {
+    const result: Array<{ position: [number, number, number]; color: string }> = [];
+    for (const chip of chips) {
+      if (selectedIds.has(chip.id) || hoveredChipId === chip.id) {
+        const [r, g, b] = chip.rgb;
+        result.push({ position: chip.position, color: `rgb(${r},${g},${b})` });
+      }
+    }
+    return result;
+  }, [chips, selectedIds, hoveredChipId]);
+
   return (
     <>
+      {/* Outline rings for selected/hovered chips */}
+      {outlineChips.map((item, i) => (
+        <mesh key={i} position={item.position}>
+          <ringGeometry args={[OUTLINE_RADIUS - 0.04, OUTLINE_RADIUS, 32]} />
+          <meshBasicMaterial
+            color="#ffffff"
+            side={THREE.DoubleSide}
+            transparent
+            opacity={0.9}
+            depthTest={false}
+          />
+        </mesh>
+      ))}
+
       {/* Active hue chips — fully opaque */}
       <instancedMesh
         ref={activeMeshRef}
