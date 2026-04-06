@@ -10,10 +10,6 @@ const TRANSITION_MS = 150;
 const tempObject = new THREE.Object3D();
 const tempColor = new THREE.Color();
 
-function easeOut(t: number): number {
-  return 1 - (1 - t) * (1 - t);
-}
-
 export default function ColorChips() {
   const activeMeshRef = useRef<THREE.InstancedMesh>(null);
   const dimMeshRef = useRef<THREE.InstancedMesh>(null);
@@ -80,7 +76,7 @@ export default function ColorChips() {
     if (transitionStart.current !== null) {
       const elapsed = performance.now() - transitionStart.current;
       const t = Math.min(elapsed / TRANSITION_MS, 1);
-      opacity = fromOpacity.current + (targetOpacity - fromOpacity.current) * easeOut(t);
+      opacity = fromOpacity.current + (targetOpacity - fromOpacity.current) * t;
       if (t >= 1) transitionStart.current = null;
     }
 
