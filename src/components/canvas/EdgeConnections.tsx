@@ -1,6 +1,41 @@
-import { useMemo } from "react";
+import { useRef, useMemo } from "react";
+import { useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
+import type { Line2 } from "three-stdlib";
 import { useMunsellStore } from "@/stores/use-munsell-store";
+
+const DASH_SPEED = 0.3;
+
+function AnimatedEdge({
+  start,
+  end,
+}: {
+  start: [number, number, number];
+  end: [number, number, number];
+}) {
+  const lineRef = useRef<Line2>(null);
+
+  useFrame((_, delta) => {
+    const mat = lineRef.current?.material;
+    if (mat && "dashOffset" in mat) {
+      (mat as { dashOffset: number }).dashOffset -= delta * DASH_SPEED;
+    }
+  });
+
+  return (
+    <Line
+      ref={lineRef}
+      points={[start, end]}
+      color="#ffffff"
+      lineWidth={2}
+      opacity={0.3}
+      transparent
+      dashed
+      dashSize={0.5}
+      gapSize={0.3}
+    />
+  );
+}
 
 export default function EdgeConnections() {
   const chips = useMunsellStore((s) => s.chips);
@@ -38,17 +73,7 @@ export default function EdgeConnections() {
   return (
     <>
       {edges.map((edge) => (
-        <Line
-          key={edge.key}
-          points={[edge.start, edge.end]}
-          color="#ffffff"
-          lineWidth={2}
-          opacity={0.3}
-          transparent
-          dashed
-          dashSize={0.5}
-          gapSize={0.3}
-        />
+        <AnimatedEdge key={edge.key} start={edge.start} end={edge.end} />
       ))}
     </>
   );
