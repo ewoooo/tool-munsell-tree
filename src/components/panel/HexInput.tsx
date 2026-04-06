@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMunsellStore } from "@/stores/use-munsell-store";
-import { AddButton } from "../component/AddButton";
+import { AddButton } from "../component/Addbutton";
 
 export default function HexInput() {
     const selectByHex = useMunsellStore((s) => s.selectByHex);
