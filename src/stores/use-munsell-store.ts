@@ -7,12 +7,14 @@ interface MunsellStore {
   selections: Selection[];
   activeChipId: string | null;
   hoveredChipId: string | null;
+  focusMode: boolean;
 
   selectChip: (chipId: string) => void;
   deselectChip: (chipId: string) => void;
   toggleVisibility: (chipId: string) => void;
   clearSelections: () => void;
   setHoveredChip: (chipId: string | null) => void;
+  toggleFocusMode: () => void;
 
   getVisibleSelections: () => Selection[];
   getActiveHueSlices: () => number[];
@@ -23,6 +25,7 @@ export const useMunsellStore = create<MunsellStore>((set, get) => ({
   selections: [],
   activeChipId: null,
   hoveredChipId: null,
+  focusMode: false,
 
   selectChip: (chipId) => {
     const { selections } = get();
@@ -68,6 +71,10 @@ export const useMunsellStore = create<MunsellStore>((set, get) => ({
 
   setHoveredChip: (chipId) => {
     set({ hoveredChipId: chipId });
+  },
+
+  toggleFocusMode: () => {
+    set({ focusMode: !get().focusMode });
   },
 
   getVisibleSelections: () => {

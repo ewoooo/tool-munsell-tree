@@ -32,7 +32,9 @@ export default function SelectionList() {
   const chips = useMunsellStore((s) => s.chips);
   const selections = useMunsellStore((s) => s.selections);
   const activeChipId = useMunsellStore((s) => s.activeChipId);
+  const focusMode = useMunsellStore((s) => s.focusMode);
   const toggleVisibility = useMunsellStore((s) => s.toggleVisibility);
+  const toggleFocusMode = useMunsellStore((s) => s.toggleFocusMode);
   const deselectChip = useMunsellStore((s) => s.deselectChip);
   const focusOnChip = useCameraStore((s) => s.focusOnChip);
 
@@ -53,9 +55,25 @@ export default function SelectionList() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden rounded-lg bg-[#161616] p-3">
-      <span className="mb-2 text-[9px] uppercase tracking-widest text-neutral-500">
-        Selections
-      </span>
+      <div className="mb-2 flex items-center justify-between">
+        <span className="text-[9px] uppercase tracking-widest text-neutral-500">
+          Selections
+        </span>
+        <button
+          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] cursor-pointer transition-colors"
+          style={{
+            background: focusMode ? "rgba(255,255,255,0.1)" : "transparent",
+            color: focusMode ? "#fff" : "#666",
+          }}
+          onClick={toggleFocusMode}
+        >
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.2" />
+            <circle cx="6" cy="6" r="1.5" fill="currentColor" />
+          </svg>
+          Focus
+        </button>
+      </div>
       <div className="flex flex-1 flex-col gap-1.5 overflow-y-auto">
         {selections.map((sel) => {
           const chip = chipMap.get(sel.chipId);

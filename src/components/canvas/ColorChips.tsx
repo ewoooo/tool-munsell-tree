@@ -20,6 +20,7 @@ export default function ColorChips() {
   const chips = useMunsellStore((s) => s.chips);
   const selections = useMunsellStore((s) => s.selections);
   const hoveredChipId = useMunsellStore((s) => s.hoveredChipId);
+  const focusMode = useMunsellStore((s) => s.focusMode);
   const selectChip = useMunsellStore((s) => s.selectChip);
   const setHoveredChip = useMunsellStore((s) => s.setHoveredChip);
 
@@ -41,7 +42,7 @@ export default function ColorChips() {
     return hues;
   }, [chips, selections]);
 
-  const hasSlice = activeHues.size > 0;
+  const hasSlice = focusMode && activeHues.size > 0;
 
   const { activeIndices, dimIndices } = useMemo(() => {
     const active: number[] = [];
