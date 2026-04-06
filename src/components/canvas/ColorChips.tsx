@@ -1,4 +1,4 @@
-import { useRef, useMemo } from "react";
+import { useRef, useMemo, useEffect } from "react";
 import { useFrame, ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { Billboard } from "@react-three/drei";
@@ -6,16 +6,17 @@ import { useMunsellStore } from "@/stores/use-munsell-store";
 
 const CHIP_RADIUS = 0.3;
 const OUTLINE_RADIUS = CHIP_RADIUS + 0.12;
-const DIM_FACTOR = 0.08;
+const DIM_OPACITY = 0.12;
 const LERP_SPEED = 0.18;
 const CLICK_THRESHOLD = 3;
 const tempObject = new THREE.Object3D();
 const tempColor = new THREE.Color();
 
 export default function ColorChips() {
-  const meshRef = useRef<THREE.InstancedMesh>(null);
-  // Per-instance current color for lerp
-  const currentColors = useRef<Float32Array | null>(null);
+  const activeMeshRef = useRef<THREE.InstancedMesh>(null);
+  const dimMeshRef = useRef<THREE.InstancedMesh>(null);
+  const dimMatRef = useRef<THREE.MeshLambertMaterial>(null);
+  const currentOpacity = useRef(1);
 
   const chips = useMunsellStore((s) => s.chips);
   const viewMode = useMunsellStore((s) => s.viewMode);
@@ -46,61 +47,98 @@ export default function ColorChips() {
   const hasSlice = focusMode && activeHues.size > 0;
   const isMunsell = viewMode === "munsell";
 
-  useFrame(() => {
-    const mesh = meshRef.current;
-    if (!mesh) return;
-
-    // Init current colors buffer
-    if (!currentColors.current || currentColors.current.length !== chips.length * 3) {
-      currentColors.current = new Float32Array(chips.length * 3);
-      // Initialize to full brightness
-      for (let i = 0; i < chips.length; i++) {
-        const [r, g, b] = chips[i].rgb;
-        currentColors.current[i * 3] = r / 255;
-        currentColors.current[i * 3 + 1] = g / 255;
-        currentColors.current[i * 3 + 2] = b / 255;
-      }
-    }
-
+  // Which chips should be dimmed
+  const dimSet = useMemo(() => {
+    const set = new Set<number>();
     for (let i = 0; i < chips.length; i++) {
       const chip = chips[i];
-      const [r, g, b] = chip.rgb;
-      const [x, y, z] = chip.position;
-
-      // Determine if this chip should be dimmed
       const outOfGamut = isMunsell && !chip.inGamut;
       const offSlice = hasSlice && !activeHues.has(chip.hue);
-      const shouldDim = outOfGamut || offSlice;
-      const factor = shouldDim ? DIM_FACTOR : 1;
+      if (outOfGamut || offSlice) set.add(i);
+    }
+    return set;
+  }, [chips, isMunsell, hasSlice, activeHues]);
 
-      // Target color
-      const tr = (r / 255) * factor;
-      const tg = (g / 255) * factor;
-      const tb = (b / 255) * factor;
+  const hasDim = dimSet.size > 0;
 
-      // Lerp current → target
-      const idx = i * 3;
-      currentColors.current[idx] += (tr - currentColors.current[idx]) * LERP_SPEED;
-      currentColors.current[idx + 1] += (tg - currentColors.current[idx + 1]) * LERP_SPEED;
-      currentColors.current[idx + 2] += (tb - currentColors.current[idx + 2]) * LERP_SPEED;
+  // Track previous dimSet to animate transitions
+  const prevDimSet = useRef(dimSet);
+  const transitioning = useRef(new Set<number>());
 
-      tempColor.setRGB(
-        currentColors.current[idx],
-        currentColors.current[idx + 1],
-        currentColors.current[idx + 2],
-        THREE.SRGBColorSpace
-      );
-      mesh.setColorAt(i, tempColor);
+  useEffect(() => {
+    // Find chips that changed partition
+    const changed = new Set<number>();
+    for (let i = 0; i < chips.length; i++) {
+      if (dimSet.has(i) !== prevDimSet.current.has(i)) {
+        changed.add(i);
+      }
+    }
+    transitioning.current = changed;
+    prevDimSet.current = dimSet;
+  }, [dimSet, chips]);
 
-      // Transform
-      tempObject.position.set(x, y, z);
-      tempObject.scale.setScalar(1);
-      tempObject.updateMatrix();
-      mesh.setMatrixAt(i, tempObject.matrix);
+  useFrame(() => {
+    const activeMesh = activeMeshRef.current;
+    const dimMesh = dimMeshRef.current;
+    const dimMat = dimMatRef.current;
+
+    // Animate opacity
+    const targetOpacity = hasDim ? DIM_OPACITY : 1;
+    currentOpacity.current += (targetOpacity - currentOpacity.current) * LERP_SPEED;
+    if (Math.abs(currentOpacity.current - targetOpacity) < 0.005) {
+      currentOpacity.current = targetOpacity;
     }
 
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.instanceMatrix.needsUpdate = true;
+    if (dimMat) {
+      dimMat.opacity = currentOpacity.current;
+      dimMat.transparent = currentOpacity.current < 0.99;
+      dimMat.depthWrite = currentOpacity.current > 0.99;
+    }
+
+    // Render all chips into both meshes
+    // Active mesh: non-dimmed chips visible, dimmed chips hidden (scale 0)
+    // Dim mesh: dimmed chips visible, non-dimmed chips hidden (scale 0)
+    if (activeMesh && dimMesh) {
+      for (let i = 0; i < chips.length; i++) {
+        const chip = chips[i];
+        const [r, g, b] = chip.rgb;
+        const [x, y, z] = chip.position;
+        const isDim = dimSet.has(i);
+
+        tempColor.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
+
+        if (!isDim) {
+          // Active mesh: show
+          activeMesh.setColorAt(i, tempColor);
+          tempObject.position.set(x, y, z);
+          tempObject.scale.setScalar(1);
+          tempObject.updateMatrix();
+          activeMesh.setMatrixAt(i, tempObject.matrix);
+
+          // Dim mesh: hide
+          tempObject.scale.setScalar(0);
+          tempObject.updateMatrix();
+          dimMesh.setMatrixAt(i, tempObject.matrix);
+        } else {
+          // Dim mesh: show
+          dimMesh.setColorAt(i, tempColor);
+          tempObject.position.set(x, y, z);
+          tempObject.scale.setScalar(1);
+          tempObject.updateMatrix();
+          dimMesh.setMatrixAt(i, tempObject.matrix);
+
+          // Active mesh: hide
+          tempObject.scale.setScalar(0);
+          tempObject.updateMatrix();
+          activeMesh.setMatrixAt(i, tempObject.matrix);
+        }
+      }
+
+      if (activeMesh.instanceColor) activeMesh.instanceColor.needsUpdate = true;
+      activeMesh.instanceMatrix.needsUpdate = true;
+      if (dimMesh.instanceColor) dimMesh.instanceColor.needsUpdate = true;
+      dimMesh.instanceMatrix.needsUpdate = true;
+    }
   });
 
   const pointerDown = useRef<{ x: number; y: number } | null>(null);
@@ -160,9 +198,9 @@ export default function ColorChips() {
         </Billboard>
       ))}
 
-      {/* All chips — single InstancedMesh */}
+      {/* Active chips — fully opaque */}
       <instancedMesh
-        ref={meshRef}
+        ref={activeMeshRef}
         args={[undefined, undefined, chips.length]}
         onPointerDown={handlePointerDown}
         onPointerOver={handlePointerOver}
@@ -171,6 +209,25 @@ export default function ColorChips() {
       >
         <sphereGeometry args={[CHIP_RADIUS, 8, 8]} />
         <meshLambertMaterial toneMapped={false} />
+      </instancedMesh>
+
+      {/* Dim chips — animated opacity */}
+      <instancedMesh
+        ref={dimMeshRef}
+        args={[undefined, undefined, chips.length]}
+        onPointerDown={handlePointerDown}
+        onPointerOver={handlePointerOver}
+        onPointerOut={handlePointerOut}
+        onClick={handleClick}
+      >
+        <sphereGeometry args={[CHIP_RADIUS, 8, 8]} />
+        <meshLambertMaterial
+          ref={dimMatRef}
+          toneMapped={false}
+          transparent
+          opacity={1}
+          depthWrite={false}
+        />
       </instancedMesh>
     </>
   );
