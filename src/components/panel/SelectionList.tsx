@@ -45,7 +45,7 @@ export default function SelectionList() {
 
   if (selections.length === 0) {
     return (
-      <div className="flex flex-1 items-center justify-center rounded-lg bg-[#161616] p-3">
+      <div className="flex flex-1 items-center justify-center rounded-lg bg-[#161616] p-4">
         <span className="text-xs text-neutral-600">
           3D 뷰에서 색상을 클릭하세요
         </span>
@@ -54,8 +54,8 @@ export default function SelectionList() {
   }
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden rounded-lg bg-[#161616] p-3">
-      <div className="mb-2 flex items-center justify-between">
+    <div className="flex flex-1 flex-col overflow-hidden rounded-lg bg-[#161616] p-3 min-h-0">
+      <div className="mb-2.5 flex items-center justify-between">
         <span className="text-[9px] uppercase tracking-widest text-neutral-500">
           Selections
         </span>
@@ -74,7 +74,7 @@ export default function SelectionList() {
           Focus
         </button>
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 overflow-y-auto">
+      <div className="flex flex-1 flex-col gap-2 overflow-y-auto">
         {selections.map((sel) => {
           const chip = chipMap.get(sel.chipId);
           if (!chip) return null;
@@ -86,7 +86,7 @@ export default function SelectionList() {
           return (
             <div
               key={sel.chipId}
-              className="flex items-center gap-2 rounded-lg p-2.5 transition-opacity cursor-pointer"
+              className="flex items-center gap-2.5 rounded-lg p-2.5 transition-opacity cursor-pointer"
               style={{
                 background: isActive ? "#1e1e1e" : "#1a1a1a",
                 border: `1px solid ${borderColor}`,

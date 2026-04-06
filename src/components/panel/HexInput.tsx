@@ -19,9 +19,9 @@ export default function HexInput() {
   };
 
   return (
-    <div className="flex gap-1.5">
+    <div className="flex gap-2">
       <div className="relative flex-1">
-        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-600 text-xs font-mono">
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-600 text-xs font-mono">
           #
         </span>
         <input
@@ -34,7 +34,7 @@ export default function HexInput() {
           onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
           placeholder="hex code"
           maxLength={6}
-          className="w-full rounded-lg bg-[#161616] py-2 pl-7 pr-3 font-mono text-xs text-neutral-300 placeholder:text-neutral-600 outline-none border transition-colors"
+          className="w-full rounded-lg bg-[#161616] h-9 pl-7 pr-3 font-mono text-xs text-neutral-300 placeholder:text-neutral-600 outline-none border transition-colors"
           style={{
             borderColor: error ? "#ef4444" : "transparent",
           }}
@@ -42,7 +42,7 @@ export default function HexInput() {
       </div>
       <button
         onClick={handleSubmit}
-        className="rounded-lg bg-[#161616] px-3 py-2 text-[11px] text-neutral-400 hover:text-white cursor-pointer transition-colors"
+        className="rounded-lg bg-[#161616] h-9 px-4 text-[11px] text-neutral-500 hover:text-white cursor-pointer transition-colors"
       >
         Add
       </button>

@@ -52,8 +52,8 @@ export default function HueChromaDonut() {
   const visibleDots = useMemo(() => dots.filter((d) => d!.visible), [dots]);
 
   return (
-    <div className="flex flex-1 flex-col items-center rounded-lg bg-[#161616] p-2.5">
-      <span className="mb-1.5 text-[8px] uppercase tracking-wider text-neutral-500">
+    <div className="flex flex-1 flex-col items-center rounded-lg bg-[#161616] p-3">
+      <span className="mb-2 text-[8px] uppercase tracking-wider text-neutral-500">
         Hue · Chroma
       </span>
       <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`}>

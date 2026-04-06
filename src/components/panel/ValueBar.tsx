@@ -26,18 +26,18 @@ export default function ValueBar() {
   );
 
   return (
-    <div className="flex w-12 flex-col items-center rounded-lg bg-[#161616] p-2.5">
-      <span className="mb-1.5 text-[8px] uppercase tracking-wider text-neutral-500">
+    <div className="flex w-14 flex-col items-center rounded-lg bg-[#161616] p-3">
+      <span className="mb-2 text-[8px] uppercase tracking-wider text-neutral-500">
         Value
       </span>
       <div
-        className="relative min-h-[140px] flex-1 w-[18px] rounded"
+        className="relative flex-1 w-5 min-h-[140px] rounded"
         style={{ background: "linear-gradient(to bottom, #fff, #000)" }}
       >
         {markers.map((m) => (
           <div
             key={m!.chipId}
-            className="absolute -left-[3px] h-[3px] w-6 rounded-sm transition-opacity"
+            className="absolute -left-1 h-[3px] w-7 rounded-sm transition-opacity"
             style={{
               top: `${m!.topPercent}%`,
               backgroundColor: m!.color,
