@@ -6,12 +6,16 @@ import { useMunsellStore } from "@/stores/use-munsell-store";
 const CHIP_RADIUS = 0.3;
 const HOVER_SCALE = 1.8;
 const DIM_OPACITY = 0.12;
+const LERP_SPEED = 0.08;
 const tempObject = new THREE.Object3D();
 const tempColor = new THREE.Color();
 
 export default function ColorChips() {
   const activeMeshRef = useRef<THREE.InstancedMesh>(null);
   const dimMeshRef = useRef<THREE.InstancedMesh>(null);
+  const dimMatRef = useRef<THREE.MeshLambertMaterial>(null);
+  const currentOpacity = useRef(1);
+
   const chips = useMunsellStore((s) => s.chips);
   const selections = useMunsellStore((s) => s.selections);
   const hoveredChipId = useMunsellStore((s) => s.hoveredChipId);
@@ -38,7 +42,6 @@ export default function ColorChips() {
 
   const hasSlice = activeHues.size > 0;
 
-  // Partition chips into active (on-slice) and dimmed (off-slice)
   const { activeIndices, dimIndices } = useMemo(() => {
     const active: number[] = [];
     const dim: number[] = [];
@@ -55,8 +58,24 @@ export default function ColorChips() {
   useFrame(() => {
     const activeMesh = activeMeshRef.current;
     const dimMesh = dimMeshRef.current;
+    const dimMat = dimMatRef.current;
 
-    // Render active chips
+    // Animate opacity transition
+    const targetOpacity = hasSlice ? DIM_OPACITY : 1;
+    currentOpacity.current += (targetOpacity - currentOpacity.current) * LERP_SPEED;
+
+    // Snap when close enough
+    if (Math.abs(currentOpacity.current - targetOpacity) < 0.005) {
+      currentOpacity.current = targetOpacity;
+    }
+
+    if (dimMat) {
+      dimMat.opacity = currentOpacity.current;
+      dimMat.transparent = currentOpacity.current < 0.99;
+      dimMat.depthWrite = currentOpacity.current > 0.99;
+    }
+
+    // Active chips
     if (activeMesh) {
       for (let j = 0; j < activeIndices.length; j++) {
         const chip = chips[activeIndices[j]];
@@ -74,7 +93,6 @@ export default function ColorChips() {
         tempObject.updateMatrix();
         activeMesh.setMatrixAt(j, tempObject.matrix);
       }
-      // Hide unused instances
       for (let j = activeIndices.length; j < chips.length; j++) {
         tempObject.scale.setScalar(0);
         tempObject.updateMatrix();
@@ -84,7 +102,7 @@ export default function ColorChips() {
       activeMesh.instanceMatrix.needsUpdate = true;
     }
 
-    // Render dimmed chips
+    // Dimmed chips
     if (dimMesh) {
       for (let j = 0; j < dimIndices.length; j++) {
         const chip = chips[dimIndices[j]];
@@ -109,7 +127,6 @@ export default function ColorChips() {
     }
   });
 
-  // Map click instanceId back to chip index
   const handleClick = (e: ThreeEvent<MouseEvent>, indices: number[]) => {
     e.stopPropagation();
     if (e.instanceId !== undefined && e.instanceId < indices.length) {
@@ -142,24 +159,17 @@ export default function ColorChips() {
         <meshLambertMaterial toneMapped={false} />
       </instancedMesh>
 
-      {/* Non-active hue chips — transparent */}
-      {hasSlice && (
-        <instancedMesh
-          ref={dimMeshRef}
-          args={[undefined, undefined, chips.length]}
-          onPointerOver={(e) => handlePointerOver(e, dimIndices)}
-          onPointerOut={handlePointerOut}
-          onClick={(e) => handleClick(e, dimIndices)}
-        >
-          <sphereGeometry args={[CHIP_RADIUS, 8, 8]} />
-          <meshLambertMaterial
-            toneMapped={false}
-            transparent
-            opacity={DIM_OPACITY}
-            depthWrite={false}
-          />
-        </instancedMesh>
-      )}
+      {/* All chips duplicated — opacity animates between 1.0 and DIM_OPACITY */}
+      <instancedMesh
+        ref={dimMeshRef}
+        args={[undefined, undefined, chips.length]}
+        onPointerOver={(e) => handlePointerOver(e, dimIndices)}
+        onPointerOut={handlePointerOut}
+        onClick={(e) => handleClick(e, dimIndices)}
+      >
+        <sphereGeometry args={[CHIP_RADIUS, 8, 8]} />
+        <meshLambertMaterial ref={dimMatRef} toneMapped={false} transparent opacity={1} />
+      </instancedMesh>
     </>
   );
 }
