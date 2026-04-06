@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { generateChips, type ViewMode } from "@/lib/munsell-data";
+import { hexToRgb, colorDistance } from "@/lib/color-utils";
 import type { ColorChip, Selection } from "@/types/munsell";
 
 interface MunsellStore {
@@ -17,6 +18,7 @@ interface MunsellStore {
   clearSelections: () => void;
   setHoveredChip: (chipId: string | null) => void;
   toggleFocusMode: () => void;
+  selectByHex: (hex: string) => boolean;
 
   getVisibleSelections: () => Selection[];
   getActiveHueSlices: () => number[];
@@ -82,6 +84,34 @@ export const useMunsellStore = create<MunsellStore>((set, get) => ({
 
   toggleFocusMode: () => {
     set({ focusMode: !get().focusMode });
+  },
+
+  selectByHex: (hex) => {
+    const rgb = hexToRgb(hex);
+    if (!rgb) return false;
+
+    const { chips, selections } = get();
+    let closest: ColorChip | null = null;
+    let minDist = Infinity;
+    for (const chip of chips) {
+      const dist = colorDistance(rgb, chip.rgb);
+      if (dist < minDist) {
+        minDist = dist;
+        closest = chip;
+      }
+    }
+    if (!closest) return false;
+
+    const alreadySelected = selections.some((s) => s.chipId === closest!.id);
+    if (!alreadySelected) {
+      set({
+        selections: [...selections, { chipId: closest.id, visible: true }],
+        activeChipId: closest.id,
+      });
+    } else {
+      set({ activeChipId: closest.id });
+    }
+    return true;
   },
 
   getVisibleSelections: () => {
