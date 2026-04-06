@@ -5,12 +5,13 @@ import { useMunsellStore } from "@/stores/use-munsell-store";
 
 const CHIP_RADIUS = 0.3;
 const HOVER_SCALE = 1.8;
-const DIM_FACTOR = 0.08;
+const DIM_OPACITY = 0.12;
 const tempObject = new THREE.Object3D();
 const tempColor = new THREE.Color();
 
 export default function ColorChips() {
-  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const activeMeshRef = useRef<THREE.InstancedMesh>(null);
+  const dimMeshRef = useRef<THREE.InstancedMesh>(null);
   const chips = useMunsellStore((s) => s.chips);
   const selections = useMunsellStore((s) => s.selections);
   const hoveredChipId = useMunsellStore((s) => s.hoveredChipId);
@@ -22,7 +23,6 @@ export default function ColorChips() {
     [selections]
   );
 
-  // Active hue slices — chips on these hues stay bright, others dim
   const activeHues = useMemo(() => {
     const visibleChipIds = new Set(
       selections.filter((s) => s.visible).map((s) => s.chipId)
@@ -38,46 +38,89 @@ export default function ColorChips() {
 
   const hasSlice = activeHues.size > 0;
 
-  useFrame(() => {
-    const mesh = meshRef.current;
-    if (!mesh) return;
-
+  // Partition chips into active (on-slice) and dimmed (off-slice)
+  const { activeIndices, dimIndices } = useMemo(() => {
+    const active: number[] = [];
+    const dim: number[] = [];
     for (let i = 0; i < chips.length; i++) {
-      const chip = chips[i];
-      const [r, g, b] = chip.rgb;
-      const [x, y, z] = chip.position;
+      if (!hasSlice || activeHues.has(chips[i].hue)) {
+        active.push(i);
+      } else {
+        dim.push(i);
+      }
+    }
+    return { activeIndices: active, dimIndices: dim };
+  }, [chips, hasSlice, activeHues]);
 
-      // Color: dim chips not on active hue slices
-      const onSlice = !hasSlice || activeHues.has(chip.hue);
-      const factor = onSlice ? 1 : DIM_FACTOR;
-      tempColor.setRGB(
-        (r / 255) * factor,
-        (g / 255) * factor,
-        (b / 255) * factor,
-        THREE.SRGBColorSpace
-      );
-      mesh.setColorAt(i, tempColor);
+  useFrame(() => {
+    const activeMesh = activeMeshRef.current;
+    const dimMesh = dimMeshRef.current;
 
-      // Transform
-      tempObject.position.set(x, y, z);
-      const isHovered = hoveredChipId === chip.id;
-      const isSelected = selectedIds.has(chip.id);
-      const scale = isHovered || isSelected ? HOVER_SCALE : 1;
-      tempObject.scale.setScalar(scale);
-      tempObject.updateMatrix();
-      mesh.setMatrixAt(i, tempObject.matrix);
+    // Render active chips
+    if (activeMesh) {
+      for (let j = 0; j < activeIndices.length; j++) {
+        const chip = chips[activeIndices[j]];
+        const [r, g, b] = chip.rgb;
+        const [x, y, z] = chip.position;
+
+        tempColor.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
+        activeMesh.setColorAt(j, tempColor);
+
+        tempObject.position.set(x, y, z);
+        const isHovered = hoveredChipId === chip.id;
+        const isSelected = selectedIds.has(chip.id);
+        const scale = isHovered || isSelected ? HOVER_SCALE : 1;
+        tempObject.scale.setScalar(scale);
+        tempObject.updateMatrix();
+        activeMesh.setMatrixAt(j, tempObject.matrix);
+      }
+      // Hide unused instances
+      for (let j = activeIndices.length; j < chips.length; j++) {
+        tempObject.scale.setScalar(0);
+        tempObject.updateMatrix();
+        activeMesh.setMatrixAt(j, tempObject.matrix);
+      }
+      if (activeMesh.instanceColor) activeMesh.instanceColor.needsUpdate = true;
+      activeMesh.instanceMatrix.needsUpdate = true;
     }
 
-    if (mesh.instanceColor) {
-      mesh.instanceColor.needsUpdate = true;
+    // Render dimmed chips
+    if (dimMesh) {
+      for (let j = 0; j < dimIndices.length; j++) {
+        const chip = chips[dimIndices[j]];
+        const [r, g, b] = chip.rgb;
+        const [x, y, z] = chip.position;
+
+        tempColor.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
+        dimMesh.setColorAt(j, tempColor);
+
+        tempObject.position.set(x, y, z);
+        tempObject.scale.setScalar(1);
+        tempObject.updateMatrix();
+        dimMesh.setMatrixAt(j, tempObject.matrix);
+      }
+      for (let j = dimIndices.length; j < chips.length; j++) {
+        tempObject.scale.setScalar(0);
+        tempObject.updateMatrix();
+        dimMesh.setMatrixAt(j, tempObject.matrix);
+      }
+      if (dimMesh.instanceColor) dimMesh.instanceColor.needsUpdate = true;
+      dimMesh.instanceMatrix.needsUpdate = true;
     }
-    mesh.instanceMatrix.needsUpdate = true;
   });
 
-  const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
+  // Map click instanceId back to chip index
+  const handleClick = (e: ThreeEvent<MouseEvent>, indices: number[]) => {
     e.stopPropagation();
-    if (e.instanceId !== undefined) {
-      setHoveredChip(chips[e.instanceId].id);
+    if (e.instanceId !== undefined && e.instanceId < indices.length) {
+      selectChip(chips[indices[e.instanceId]].id);
+    }
+  };
+
+  const handlePointerOver = (e: ThreeEvent<PointerEvent>, indices: number[]) => {
+    e.stopPropagation();
+    if (e.instanceId !== undefined && e.instanceId < indices.length) {
+      setHoveredChip(chips[indices[e.instanceId]].id);
     }
   };
 
@@ -85,23 +128,38 @@ export default function ColorChips() {
     setHoveredChip(null);
   };
 
-  const handleClick = (e: ThreeEvent<MouseEvent>) => {
-    e.stopPropagation();
-    if (e.instanceId !== undefined) {
-      selectChip(chips[e.instanceId].id);
-    }
-  };
-
   return (
-    <instancedMesh
-      ref={meshRef}
-      args={[undefined, undefined, chips.length]}
-      onPointerOver={handlePointerOver}
-      onPointerOut={handlePointerOut}
-      onClick={handleClick}
-    >
-      <sphereGeometry args={[CHIP_RADIUS, 8, 8]} />
-      <meshLambertMaterial toneMapped={false} />
-    </instancedMesh>
+    <>
+      {/* Active hue chips — fully opaque */}
+      <instancedMesh
+        ref={activeMeshRef}
+        args={[undefined, undefined, chips.length]}
+        onPointerOver={(e) => handlePointerOver(e, activeIndices)}
+        onPointerOut={handlePointerOut}
+        onClick={(e) => handleClick(e, activeIndices)}
+      >
+        <sphereGeometry args={[CHIP_RADIUS, 8, 8]} />
+        <meshLambertMaterial toneMapped={false} />
+      </instancedMesh>
+
+      {/* Non-active hue chips — transparent */}
+      {hasSlice && (
+        <instancedMesh
+          ref={dimMeshRef}
+          args={[undefined, undefined, chips.length]}
+          onPointerOver={(e) => handlePointerOver(e, dimIndices)}
+          onPointerOut={handlePointerOut}
+          onClick={(e) => handleClick(e, dimIndices)}
+        >
+          <sphereGeometry args={[CHIP_RADIUS, 8, 8]} />
+          <meshLambertMaterial
+            toneMapped={false}
+            transparent
+            opacity={DIM_OPACITY}
+            depthWrite={false}
+          />
+        </instancedMesh>
+      )}
+    </>
   );
 }
