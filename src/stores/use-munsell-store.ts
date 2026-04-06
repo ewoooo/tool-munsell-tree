@@ -34,9 +34,6 @@ export const useMunsellStore = create<MunsellStore>((set, get) => ({
     set({
       viewMode: mode,
       chips: generateChips(mode),
-      selections: [],
-      activeChipId: null,
-      focusMode: false,
     });
   },
 
