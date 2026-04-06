@@ -15,6 +15,7 @@ const tempColor = new THREE.Color();
 export default function ColorChips() {
   const activeMeshRef = useRef<THREE.InstancedMesh>(null);
   const dimMeshRef = useRef<THREE.InstancedMesh>(null);
+  const hitMeshRef = useRef<THREE.InstancedMesh>(null);
 
   // Per-chip "activeness" — 1 = fully in active mesh, 0 = fully in dim mesh
   const chipActive = useRef<Float32Array | null>(null);
@@ -63,7 +64,8 @@ export default function ColorChips() {
   useFrame(() => {
     const activeMesh = activeMeshRef.current;
     const dimMesh = dimMeshRef.current;
-    if (!activeMesh || !dimMesh) return;
+    const hitMesh = hitMeshRef.current;
+    if (!activeMesh || !dimMesh || !hitMesh) return;
 
     // Init
     if (!chipActive.current || chipActive.current.length !== chips.length) {
@@ -105,10 +107,20 @@ export default function ColorChips() {
       dimMesh.setMatrixAt(i, tempObject.matrix);
     }
 
+    // Hitbox mesh: all chips at scale 1, always
+    for (let i = 0; i < chips.length; i++) {
+      const [x, y, z] = chips[i].position;
+      tempObject.position.set(x, y, z);
+      tempObject.scale.setScalar(1);
+      tempObject.updateMatrix();
+      hitMesh.setMatrixAt(i, tempObject.matrix);
+    }
+
     if (activeMesh.instanceColor) activeMesh.instanceColor.needsUpdate = true;
     activeMesh.instanceMatrix.needsUpdate = true;
     if (dimMesh.instanceColor) dimMesh.instanceColor.needsUpdate = true;
     dimMesh.instanceMatrix.needsUpdate = true;
+    hitMesh.instanceMatrix.needsUpdate = true;
   });
 
   const pointerDown = useRef<{ x: number; y: number } | null>(null);
@@ -122,9 +134,10 @@ export default function ColorChips() {
     if (pointerDown.current) {
       const dx = e.nativeEvent.clientX - pointerDown.current.x;
       const dy = e.nativeEvent.clientY - pointerDown.current.y;
+      pointerDown.current = null;
       if (Math.sqrt(dx * dx + dy * dy) > CLICK_THRESHOLD) return;
     }
-    if (e.instanceId !== undefined) {
+    if (e.instanceId !== undefined && e.instanceId < chips.length) {
       selectChip(chips[e.instanceId].id);
     }
   };
@@ -170,10 +183,7 @@ export default function ColorChips() {
       <instancedMesh
         ref={activeMeshRef}
         args={[undefined, undefined, chips.length]}
-        onPointerDown={handlePointerDown}
-        onPointerOver={handlePointerOver}
-        onPointerOut={handlePointerOut}
-        onClick={handleClick}
+        raycast={() => {}}
       >
         <sphereGeometry args={[CHIP_RADIUS, 8, 8]} />
         <meshLambertMaterial toneMapped={false} />
@@ -183,10 +193,7 @@ export default function ColorChips() {
       <instancedMesh
         ref={dimMeshRef}
         args={[undefined, undefined, chips.length]}
-        onPointerDown={handlePointerDown}
-        onPointerOver={handlePointerOver}
-        onPointerOut={handlePointerOut}
-        onClick={handleClick}
+        raycast={() => {}}
       >
         <sphereGeometry args={[CHIP_RADIUS, 8, 8]} />
         <meshLambertMaterial
@@ -195,6 +202,19 @@ export default function ColorChips() {
           opacity={DIM_OPACITY}
           depthWrite={false}
         />
+      </instancedMesh>
+
+      {/* Hitbox — invisible, handles all pointer events */}
+      <instancedMesh
+        ref={hitMeshRef}
+        args={[undefined, undefined, chips.length]}
+        onPointerDown={handlePointerDown}
+        onPointerOver={handlePointerOver}
+        onPointerOut={handlePointerOut}
+        onClick={handleClick}
+      >
+        <sphereGeometry args={[CHIP_RADIUS, 8, 8]} />
+        <meshBasicMaterial visible={false} />
       </instancedMesh>
     </>
   );

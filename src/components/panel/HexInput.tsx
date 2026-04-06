@@ -45,7 +45,7 @@ export default function HexInput() {
                     }}
                 />
             </div>
-            <AddButton handler={handleSubmit}>Add</AddButton>
+            <AddButton handler={handleSubmit} />
         </section>
     );
 }
