@@ -6,7 +6,7 @@ import { useMunsellStore } from "@/stores/use-munsell-store";
 
 const CHIP_RADIUS = 0.3;
 const OUTLINE_RADIUS = CHIP_RADIUS + 0.12;
-const DIM_OPACITY = 0.12;
+const DIM_OPACITY = 0.05;
 const LERP_SPEED = 0.12;
 const CLICK_THRESHOLD = 3;
 const tempObject = new THREE.Object3D();
