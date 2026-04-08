@@ -20,7 +20,10 @@ function Scene() {
         ref={controlsRef}
         target={[0, 5, 0]}
         enableDamping
-        dampingFactor={0.1}
+        dampingFactor={0.03}
+        minDistance={20}
+        maxDistance={60}
+        zoomSpeed={0.5}
       />
     </>
   );

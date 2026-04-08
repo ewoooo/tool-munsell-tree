@@ -9,6 +9,7 @@ interface Props {
     onFocus: () => void;
     onToggleVisibility: () => void;
     onRemove: () => void;
+    onHover: (hovering: boolean) => void;
 }
 
 export default function SelectionItem({
@@ -18,6 +19,7 @@ export default function SelectionItem({
     onFocus,
     onToggleVisibility,
     onRemove,
+    onHover,
 }: Props) {
     const [r, g, b] = chip.rgb;
     const borderColor = isActive
@@ -33,6 +35,8 @@ export default function SelectionItem({
                 opacity: visible ? 1 : 0.4,
             }}
             onClick={onFocus}
+            onMouseEnter={() => onHover(true)}
+            onMouseLeave={() => onHover(false)}
         >
             <div
                 className="h-8 w-8 flex-shrink-0 rounded-md"

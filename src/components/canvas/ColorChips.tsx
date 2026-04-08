@@ -6,10 +6,40 @@ import { useMunsellStore } from "@/stores/use-munsell-store";
 
 const CHIP_RADIUS = 0.3;
 const OUTLINE_RADIUS = CHIP_RADIUS + 0.12;
+const OUTLINE_HOVER_RADIUS = OUTLINE_RADIUS * 1.5;
 const DIM_OPACITY = 0.05;
-const LERP_SPEED = 0.12;
+const LERP_SPEED = 0.25;
 const CLICK_THRESHOLD = 3;
 const tempObject = new THREE.Object3D();
+
+function OutlineRing({ position, hovered }: { position: [number, number, number]; hovered: boolean }) {
+  const meshRef = useRef<THREE.Mesh>(null);
+  const current = useRef(OUTLINE_RADIUS);
+
+  useFrame(() => {
+    const target = hovered ? OUTLINE_HOVER_RADIUS : OUTLINE_RADIUS;
+    current.current += (target - current.current) * LERP_SPEED;
+
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const scale = current.current / OUTLINE_RADIUS;
+    mesh.scale.setScalar(scale);
+  });
+
+  return (
+    <Billboard position={position}>
+      <mesh ref={meshRef} raycast={() => {}}>
+        <ringGeometry args={[OUTLINE_RADIUS - 0.04, OUTLINE_RADIUS, 32]} />
+        <meshBasicMaterial
+          color="#ffffff"
+          transparent
+          opacity={0.9}
+          depthTest={false}
+        />
+      </mesh>
+    </Billboard>
+  );
+}
 const tempColor = new THREE.Color();
 
 export default function ColorChips() {
@@ -154,10 +184,10 @@ export default function ColorChips() {
   };
 
   const outlineChips = useMemo(() => {
-    const result: Array<{ position: [number, number, number] }> = [];
+    const result: Array<{ position: [number, number, number]; hovered: boolean }> = [];
     for (const chip of chips) {
       if (selectedIds.has(chip.id) || hoveredChipId === chip.id) {
-        result.push({ position: chip.position });
+        result.push({ position: chip.position, hovered: hoveredChipId === chip.id });
       }
     }
     return result;
@@ -166,17 +196,7 @@ export default function ColorChips() {
   return (
     <>
       {outlineChips.map((item, i) => (
-        <Billboard key={i} position={item.position}>
-          <mesh>
-            <ringGeometry args={[OUTLINE_RADIUS - 0.04, OUTLINE_RADIUS, 32]} />
-            <meshBasicMaterial
-              color="#ffffff"
-              transparent
-              opacity={0.9}
-              depthTest={false}
-            />
-          </mesh>
-        </Billboard>
+        <OutlineRing key={i} position={item.position} hovered={item.hovered} />
       ))}
 
       {/* Active chips — opaque */}
