@@ -22,13 +22,11 @@ function hsbToPosition(h: number, chroma: number): { x: number; y: number } {
 }
 
 export default function HueChromaDonut() {
-    const chips = useMunsellStore((s) => s.chips);
     const selections = useMunsellStore((s) => s.selections);
+    const hoveredChipId = useMunsellStore((s) => s.hoveredChipId);
+    const getChipMap = useMunsellStore((s) => s.getChipMap);
 
-    const chipMap = useMemo(
-        () => new Map(chips.map((c) => [c.id, c])),
-        [chips],
-    );
+    const chipMap = useMemo(() => getChipMap(), [getChipMap]);
 
     const dots = useMemo(
         () =>
@@ -53,12 +51,24 @@ export default function HueChromaDonut() {
     const visibleDots = useMemo(() => dots.filter((d) => d!.visible), [dots]);
 
     return (
-        <div className="flex flex-1 flex-col items-center rounded-lg bg-[#161616] p-3">
+        <div className="flex flex-1 flex-col">
             <SectionHeader title="Hue" />
-
+            <div className="flex justify-center">
             <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`}>
-                {/* Hue spectrum circle */}
-                <foreignObject x="0" y="0" width={SIZE} height={SIZE}>
+                {/* Hue spectrum donut — saturation fades toward center */}
+                <defs>
+                    <radialGradient id="donut-fade">
+                        <stop offset="0%" stopColor="black" stopOpacity="1" />
+                        <stop offset="35%" stopColor="black" stopOpacity="1" />
+                        <stop offset="70%" stopColor="black" stopOpacity="0" />
+                        <stop offset="100%" stopColor="black" stopOpacity="0" />
+                    </radialGradient>
+                    <mask id="donut-mask">
+                        <rect width={SIZE} height={SIZE} fill="white" />
+                        <circle cx={CENTER} cy={CENTER} r={RADIUS} fill="url(#donut-fade)" />
+                    </mask>
+                </defs>
+                <foreignObject x="0" y="0" width={SIZE} height={SIZE} mask="url(#donut-mask)">
                     <div
                         style={{
                             width: SIZE,
@@ -113,19 +123,36 @@ export default function HueChromaDonut() {
                 )}
 
                 {/* Color dots */}
-                {dots.map((d) => (
-                    <circle
-                        key={d!.chipId}
-                        cx={d!.x}
-                        cy={d!.y}
-                        r={DOT_R}
-                        fill={d!.color}
-                        stroke={d!.visible ? "#fff" : "#666"}
-                        strokeWidth={1.5}
-                        opacity={d!.visible ? 1 : 0.25}
-                    />
-                ))}
+                {dots.map((d) => {
+                    const isHovered = hoveredChipId === d!.chipId;
+                    return (
+                        <g key={d!.chipId}>
+                            {isHovered && (
+                                <circle
+                                    cx={d!.x}
+                                    cy={d!.y}
+                                    r={DOT_R + 4}
+                                    fill="none"
+                                    stroke={d!.color}
+                                    strokeWidth={1}
+                                    opacity={0.5}
+                                />
+                            )}
+                            <circle
+                                cx={d!.x}
+                                cy={d!.y}
+                                r={isHovered ? DOT_R + 1.5 : DOT_R}
+                                fill={d!.color}
+                                stroke={isHovered ? "#fff" : d!.visible ? "#fff" : "#666"}
+                                strokeWidth={isHovered ? 2 : 1.5}
+                                opacity={d!.visible ? 1 : 0.25}
+                                style={{ transition: "r 150ms, stroke-width 150ms" }}
+                            />
+                        </g>
+                    );
+                })}
             </svg>
+            </div>
         </div>
     );
 }

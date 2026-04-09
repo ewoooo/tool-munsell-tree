@@ -52,10 +52,8 @@ export default function HexInput() {
                     }}
                     onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
                     placeholder="FF5733, 3498DB, ..."
-                    className="w-full rounded-lg bg-[#161616] h-9 pl-7 pr-3 font-mono text-xs text-neutral-300 placeholder:text-neutral-600 outline-none border transition-colors"
-                    style={{
-                        borderColor: error ? "#ef4444" : "transparent",
-                    }}
+                    className="w-full rounded-[4px] bg-transparent h-9 pl-7 pr-3 font-mono text-xs text-neutral-300 placeholder:text-neutral-600 outline-none border border-neutral-500/50 transition-colors hover:border-white/40 focus:border-white/80"
+                    style={error ? { borderColor: "#ef4444" } : undefined}
                 />
             </div>
             <AddButton handler={handleSubmit} />
