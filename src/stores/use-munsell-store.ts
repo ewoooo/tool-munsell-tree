@@ -10,6 +10,7 @@ interface MunsellStore {
   activeChipId: string | null;
   hoveredChipId: string | null;
   focusMode: boolean;
+  munsellOnly: boolean;
 
   setViewMode: (mode: ViewMode) => void;
   selectChip: (chipId: string) => void;
@@ -18,8 +19,10 @@ interface MunsellStore {
   clearSelections: () => void;
   setHoveredChip: (chipId: string | null) => void;
   toggleFocusMode: () => void;
+  toggleMunsellOnly: () => void;
   selectByHex: (hex: string) => boolean;
 
+  getChipMap: () => Map<string, ColorChip>;
   getVisibleSelections: () => Selection[];
   getActiveHueSlices: () => number[];
 }
@@ -31,13 +34,18 @@ export const useMunsellStore = create<MunsellStore>((set, get) => ({
   activeChipId: null,
   hoveredChipId: null,
   focusMode: false,
+  munsellOnly: false,
 
   setViewMode: (mode) => {
     set({ viewMode: mode });
   },
 
   selectChip: (chipId) => {
-    const { selections } = get();
+    const { selections, munsellOnly, chips } = get();
+    if (munsellOnly) {
+      const chip = chips.find((c) => c.id === chipId);
+      if (chip && !chip.inGamut) return;
+    }
     const exists = selections.find((s) => s.chipId === chipId);
 
     if (exists) {
@@ -75,7 +83,7 @@ export const useMunsellStore = create<MunsellStore>((set, get) => ({
   },
 
   clearSelections: () => {
-    set({ selections: [], activeChipId: null });
+    set({ selections: [], activeChipId: null, focusMode: false });
   },
 
   setHoveredChip: (chipId) => {
@@ -84,6 +92,10 @@ export const useMunsellStore = create<MunsellStore>((set, get) => ({
 
   toggleFocusMode: () => {
     set({ focusMode: !get().focusMode });
+  },
+
+  toggleMunsellOnly: () => {
+    set({ munsellOnly: !get().munsellOnly });
   },
 
   selectByHex: (hex) => {
@@ -112,6 +124,10 @@ export const useMunsellStore = create<MunsellStore>((set, get) => ({
       set({ activeChipId: closest.id });
     }
     return true;
+  },
+
+  getChipMap: () => {
+    return new Map(get().chips.map((c) => [c.id, c]));
   },
 
   getVisibleSelections: () => {

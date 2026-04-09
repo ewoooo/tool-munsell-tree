@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { Billboard } from "@react-three/drei";
 import { useMunsellStore } from "@/stores/use-munsell-store";
 
-const CHIP_RADIUS = 0.3;
+const CHIP_RADIUS = 0.35;
 const OUTLINE_RADIUS = CHIP_RADIUS + 0.12;
 const OUTLINE_HOVER_RADIUS = OUTLINE_RADIUS * 1.5;
 const DIM_OPACITY = 0.05;
@@ -184,10 +184,10 @@ export default function ColorChips() {
   };
 
   const outlineChips = useMemo(() => {
-    const result: Array<{ position: [number, number, number]; hovered: boolean }> = [];
+    const result: Array<{ chipId: string; position: [number, number, number]; hovered: boolean }> = [];
     for (const chip of chips) {
       if (selectedIds.has(chip.id) || hoveredChipId === chip.id) {
-        result.push({ position: chip.position, hovered: hoveredChipId === chip.id });
+        result.push({ chipId: chip.id, position: chip.position, hovered: hoveredChipId === chip.id });
       }
     }
     return result;
@@ -195,27 +195,33 @@ export default function ColorChips() {
 
   return (
     <>
-      {outlineChips.map((item, i) => (
-        <OutlineRing key={i} position={item.position} hovered={item.hovered} />
+      {outlineChips.map((item) => (
+        <OutlineRing key={item.chipId} position={item.position} hovered={item.hovered} />
       ))}
 
       {/* Active chips — opaque */}
       <instancedMesh
+        key={`active-${chips.length}`}
         ref={activeMeshRef}
         args={[undefined, undefined, chips.length]}
         raycast={() => {}}
       >
-        <sphereGeometry args={[CHIP_RADIUS, 8, 8]} />
-        <meshLambertMaterial toneMapped={false} />
+        <sphereGeometry args={[CHIP_RADIUS, 16, 16]} />
+        <meshPhysicalMaterial
+          roughness={0.6}
+          clearcoat={0.3}
+          clearcoatRoughness={0.4}
+        />
       </instancedMesh>
 
       {/* Dim chips — transparent */}
       <instancedMesh
+        key={`dim-${chips.length}`}
         ref={dimMeshRef}
         args={[undefined, undefined, chips.length]}
         raycast={() => {}}
       >
-        <sphereGeometry args={[CHIP_RADIUS, 8, 8]} />
+        <sphereGeometry args={[CHIP_RADIUS, 16, 16]} />
         <meshLambertMaterial
           toneMapped={false}
           transparent
@@ -226,6 +232,7 @@ export default function ColorChips() {
 
       {/* Hitbox — invisible, handles all pointer events */}
       <instancedMesh
+        key={`hit-${chips.length}`}
         ref={hitMeshRef}
         args={[undefined, undefined, chips.length]}
         onPointerDown={handlePointerDown}
@@ -233,7 +240,7 @@ export default function ColorChips() {
         onPointerOut={handlePointerOut}
         onClick={handleClick}
       >
-        <sphereGeometry args={[CHIP_RADIUS, 8, 8]} />
+        <sphereGeometry args={[CHIP_RADIUS, 16, 16]} />
         <meshBasicMaterial visible={false} />
       </instancedMesh>
     </>

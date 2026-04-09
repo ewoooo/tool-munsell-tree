@@ -5,9 +5,9 @@ import type { ColorChip } from "@/types/munsell";
 const HUE_NAMES = [
   "R", "YR", "Y", "GY", "G", "BG", "B", "PB", "P", "RP",
 ];
-const HUE_STEPS = [2.5, 5, 7.5, 10];
+const HUE_STEPS = [2, 4, 6, 8, 10];
 const VALUES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-const CHROMAS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
+const CHROMAS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
 
 export function munsellHueToAngle(hue: number): number {
   return (hue / 100) * 360;
@@ -36,7 +36,7 @@ export function generateChips(): ColorChip[] {
       chroma: 0,
       rgb,
       hsb: rgbToHsb(gray, gray, gray),
-      position: [0, value, 0],
+      position: [0, value * 2, 0],
       inGamut: true,
     });
   }
@@ -68,7 +68,7 @@ export function generateChips(): ColorChip[] {
               chroma,
               rgb,
               hsb: rgbToHsb(rgb[0], rgb[1], rgb[2]),
-              position: [chroma * Math.cos(angle), value, chroma * Math.sin(angle)],
+              position: [Math.pow(chroma, 0.6) * 4.2 * Math.cos(angle), value * 2, Math.pow(chroma, 0.6) * 4.2 * Math.sin(angle)],
               inGamut,
             });
           } catch {

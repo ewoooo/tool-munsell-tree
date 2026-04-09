@@ -42,10 +42,11 @@ describe("generateChips", () => {
     expect(chip).toBeDefined();
     if (chip) {
       const angle = (chip.hue / 100) * 2 * Math.PI;
-      const expectedX = chip.chroma * Math.cos(angle);
-      const expectedZ = chip.chroma * Math.sin(angle);
+      const r = Math.pow(chip.chroma, 0.6) * 4.2;
+      const expectedX = r * Math.cos(angle);
+      const expectedZ = r * Math.sin(angle);
       expect(chip.position[0]).toBeCloseTo(expectedX, 1);
-      expect(chip.position[1]).toBe(chip.value);
+      expect(chip.position[1]).toBe(chip.value * 2);
       expect(chip.position[2]).toBeCloseTo(expectedZ, 1);
     }
   });

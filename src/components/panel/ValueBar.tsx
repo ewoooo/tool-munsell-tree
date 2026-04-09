@@ -3,13 +3,11 @@ import { useMunsellStore } from "@/stores/use-munsell-store";
 import { SectionHeader } from "@/components/component/sectionHeader";
 
 export default function ValueBar() {
-    const chips = useMunsellStore((s) => s.chips);
     const selections = useMunsellStore((s) => s.selections);
+    const hoveredChipId = useMunsellStore((s) => s.hoveredChipId);
+    const getChipMap = useMunsellStore((s) => s.getChipMap);
 
-    const chipMap = useMemo(
-        () => new Map(chips.map((c) => [c.id, c])),
-        [chips],
-    );
+    const chipMap = useMemo(() => getChipMap(), [getChipMap]);
 
     const markers = useMemo(
         () =>
@@ -17,13 +15,13 @@ export default function ValueBar() {
                 .map((sel) => {
                     const chip = chipMap.get(sel.chipId);
                     if (!chip) return null;
-                    const topPercent = 100 - chip.hsb.b;
+                    const leftPercent = chip.hsb.b;
                     const [r, g, b] = chip.rgb;
                     const color = `rgb(${r}, ${g}, ${b})`;
                     return {
                         chipId: sel.chipId,
                         visible: sel.visible,
-                        topPercent,
+                        leftPercent,
                         color,
                     };
                 })
@@ -32,24 +30,32 @@ export default function ValueBar() {
     );
 
     return (
-        <div className="flex w-14 flex-col items-center rounded-lg bg-[#161616] p-3">
+        <div className="flex flex-col">
             <SectionHeader title="Value" />
             <div
-                className="relative flex-1 w-5 min-h-[140px] rounded"
-                style={{ background: "linear-gradient(to bottom, #fff, #000)" }}
+                className="relative h-3 w-full rounded-full"
+                style={{ background: "linear-gradient(to right, #000, #fff)" }}
             >
-                {markers.map((m) => (
-                    <div
-                        key={m!.chipId}
-                        className="absolute -left-1 h-[3px] w-7 rounded-sm transition-opacity"
-                        style={{
-                            top: `${m!.topPercent}%`,
-                            backgroundColor: m!.color,
-                            boxShadow: `0 0 4px ${m!.color}88`,
-                            opacity: m!.visible ? 1 : 0.2,
-                        }}
-                    />
-                ))}
+                {markers.map((m) => {
+                    const isHovered = hoveredChipId === m!.chipId;
+                    return (
+                        <div
+                            key={m!.chipId}
+                            className="absolute -top-1 rounded-sm transition-all duration-150"
+                            style={{
+                                left: `${m!.leftPercent}%`,
+                                width: isHovered ? 5 : 3,
+                                height: isHovered ? 20 : 16,
+                                backgroundColor: m!.color,
+                                boxShadow: isHovered
+                                    ? `0 0 8px ${m!.color}, 0 0 16px ${m!.color}66`
+                                    : `0 0 4px ${m!.color}88`,
+                                opacity: m!.visible ? 1 : 0.2,
+                                transform: "translateX(-50%)",
+                            }}
+                        />
+                    );
+                })}
             </div>
         </div>
     );

@@ -13,8 +13,3 @@ export interface Selection {
   chipId: string;
   visible: boolean;
 }
-
-export interface CameraTarget {
-  position: [number, number, number];
-  lookAt: [number, number, number];
-}

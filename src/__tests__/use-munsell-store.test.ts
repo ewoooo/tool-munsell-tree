@@ -85,4 +85,14 @@ describe("useMunsellStore", () => {
     expect(hues).toContain(chip2.hue);
     expect(new Set(hues).size).toBe(hues.length);
   });
+
+  it("clearSelections resets focusMode", () => {
+    const { chips, selectChip } = useMunsellStore.getState();
+    selectChip(chips[0].id);
+    useMunsellStore.setState({ focusMode: true });
+    useMunsellStore.getState().clearSelections();
+    const state = useMunsellStore.getState();
+    expect(state.selections).toHaveLength(0);
+    expect(state.focusMode).toBe(false);
+  });
 });

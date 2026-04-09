@@ -1,13 +1,20 @@
-import React from "react";
-
 interface SectionHeaderProps {
     title: string;
+    count?: number;
 }
 
-export function SectionHeader({ title }: SectionHeaderProps) {
+export function SectionHeader({ title, count }: SectionHeaderProps) {
     return (
-        <div className="mb-2 text-[8px]  font-mono uppercase tracking-wider text-neutral-500 pb-2">
-            <h3>{title}</h3>
+        <div className="mb-2 pb-1">
+            <span
+                className="text-[16px] text-white"
+                style={{ letterSpacing: "-0.02em" }}
+            >
+                {title}
+                {count !== undefined && (
+                    <span className="ml-1.5 text-white/20">{count}</span>
+                )}
+            </span>
         </div>
     );
 }
